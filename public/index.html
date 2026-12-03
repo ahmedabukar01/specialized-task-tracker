@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Focus Tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ LOGIN SCREEN (shown when you are logged out) ============ -->
+<div id="loginView" class="login" hidden>
+  <form id="loginForm" class="card">
+    <h1>Focus Tracker</h1>
+    <label>Username <input id="loginUser" autocomplete="username" required></label>
+    <label>Password <input id="loginPass" type="password" autocomplete="current-password" required></label>
+    <button class="pri">Log in</button>
+    <p class="mut">Accounts are created by an admin.</p>
+  </form>
+</div>
+
+<!-- ============ MAIN APP (shown when you are logged in) ============ -->
+<div id="appView" hidden>
+  <header>
+    <h1>Focus Tracker</h1>
+    <nav id="tabs">
+      <button data-tab="focus">Focus</button>
+      <button data-tab="report">Report</button>
+      <button data-tab="account">Account</button>
+      <button data-tab="users" id="tabUsersBtn" hidden>Users</button>
+    </nav>
+    <span class="mut" id="who"></span>
+    <button id="logout">Log out</button>
+  </header>
+
+  <main>
+    <!-- ---------- TAB: FOCUS ---------- -->
+    <section id="tab-focus" class="grid" hidden>
+      <div class="card">
+        <div class="ringwrap">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="8"/>
+            <circle id="prog" cx="60" cy="60" r="52" fill="none" stroke="var(--acc)" stroke-width="8" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7"/>
+          </svg>
+          <div class="ringc"><div class="clock" id="clock">25:00</div><div class="mut" id="ringlbl">daily target</div></div>
+        </div>
+        <div class="row ctl" id="durs"></div>
+        <div class="row ctl"><select id="taskSel" aria-label="Task to focus on"></select></div>
+        <div class="row ctl">
+          <button class="pri" id="go">Start focus</button>
+          <button id="fin" hidden>Finish &amp; log</button>
+          <button id="rst" hidden>Discard</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Today</h2>
+        <div class="row between">
+          <b id="todayHrs" style="font-size:28px">0m</b>
+          <label class="row mut">Target <input id="target" type="number" min="0.5" max="16" step="0.5" style="width:72px"> hours</label>
+        </div>
+        <div class="bar"><i id="todayBar" style="width:0;background:var(--acc)"></i></div>
+        <p class="mut" id="remain"></p>
+        <div id="cats"></div>
+      </div>
+
+      <div class="card">
+        <h2>Tasks</h2>
+        <div class="row" style="margin-bottom:8px">
+          <input id="newTask" placeholder="What will you work on?" style="flex:1" aria-label="New task">
+          <select id="newCat" aria-label="Category"></select>
+          <button class="pri" id="addTask">Add task</button>
+        </div>
+        <ul class="list" id="tasks"></ul>
+      </div>
+
+      <div class="card">
+        <h2>Categories</h2>
+        <div class="row" style="margin-bottom:8px">
+          <input id="newCatName" placeholder="New category, e.g. Networking" style="flex:1" aria-label="New category name">
+          <button id="addCat">Add category</button>
+        </div>
+        <div class="row" id="catChips" style="margin-bottom:16px"></div>
+        <h2>Today’s sessions</h2>
+        <ul class="list" id="sess"></ul>
+      </div>
+
+      <div class="card wide">
+        <h2>Last 7 days</h2>
+        <div class="chart" id="weekChart"></div>
+      </div>
+    </section>
+
+    <!-- ---------- TAB: REPORT ---------- -->
+    <section id="tab-report" hidden>
+      <div class="card">
+        <h2>Report</h2>
+        <div class="row">
+          <label class="row mut">From <input type="date" id="repFrom"></label>
+          <label class="row mut">To <input type="date" id="repTo"></label>
+          <button class="pri" id="repGo">Show report</button>
+        </div>
+        <div class="row" id="presets" style="margin-top:8px">
+          <button data-p="today">Today</button>
+          <button data-p="7">Last 7 days</button>
+          <button data-p="30">Last 30 days</button>
+          <button data-p="month">This month</button>
+          <button data-p="lastmonth">Last month</button>
+        </div>
+      </div>
+      <div class="tiles" id="repTiles"></div>
+      <div class="grid">
+        <div class="card"><h2>By category</h2><div id="repCats"></div></div>
+        <div class="card">
+          <h2>Top tasks</h2>
+          <table><thead><tr><th>Task</th><th>Category</th><th>Time</th></tr></thead><tbody id="repTasks"></tbody></table>
+        </div>
+        <div class="card wide">
+          <h2>Per day</h2>
+          <div class="chart" id="repChart"></div>
+          <p class="mut">Solid bars reached your daily target.</p>
+        </div>
+        <div class="card wide">
+          <h2>Sessions</h2>
+          <div class="scroll"><table>
+            <thead><tr><th>When</th><th>Task</th><th>Category</th><th>Time</th></tr></thead>
+            <tbody id="repSessions"></tbody>
+          </table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- TAB: ACCOUNT ---------- -->
+    <section id="tab-account" hidden>
+      <form id="pwForm" class="card narrow">
+        <h2>Change my password</h2>
+        <label>Current password <input id="pwOld" type="password" autocomplete="current-password" required></label>
+        <label>New password (8+ characters) <input id="pwNew" type="password" autocomplete="new-password" minlength="8" required></label>
+        <button class="pri">Change password</button>
+      </form>
+    </section>
+
+    <!-- ---------- TAB: USERS (admins only) ---------- -->
+    <section id="tab-users" hidden>
+      <form id="userForm" class="card narrow">
+        <h2>Add a user</h2>
+        <label>Username <input id="uName" autocomplete="off" required></label>
+        <label>Password (8+ characters) <input id="uPass" type="password" autocomplete="new-password" minlength="8" required></label>
+        <label>Role <select id="uRole"><option value="USER">User</option><option value="ADMIN">Admin</option></select></label>
+        <button class="pri">Create user</button>
+      </form>
+      <div class="card">
+        <h2>All users</h2>
+        <table><thead><tr><th>Username</th><th>Role</th><th>Created</th><th></th></tr></thead><tbody id="userRows"></tbody></table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+// This file describes the database tables. Edit it, then run:
+//   npx prisma migrate dev --name what_you_changed
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN // can create and delete users
+  USER  // can only use their own timer, tasks and reports
+}
+
+model User {
+  id             Int      @id @default(autoincrement())
+  username       String   @unique
+  passwordHash   String // never the real password, only a bcrypt hash
+  role           Role     @default(USER)
+  dailyTargetMin Int      @default(360) // daily goal in minutes (360 = 6 hours)
+  createdAt      DateTime @default(now())
+
+  categories Category[]
+  tasks      Task[]
+  sessions   Session[]
+}
+
+// Every user has their own categories (DevOps, Cybersecurity, ...).
+model Category {
+  id        Int      @id @default(autoincrement())
+  name      String
+  color     String   @default("#2457ff")
+  createdAt DateTime @default(now())
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Deleting a category also deletes its tasks (onDelete: Cascade on Task).
+  tasks    Task[]
+  // Sessions are NOT deleted: they keep a copy of the category name (see Session).
+  sessions Session[]
+
+  @@unique([userId, name]) // a user can't have two categories with the same name
+}
+
+model Task {
+  id        Int      @id @default(autoincrement())
+  title     String
+  done      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  userId     Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryId Int
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  sessions Session[]
+}
+
+// One finished focus block, e.g. "25 minutes on 'Set up CI pipeline'".
+// taskTitle / categoryName / categoryColor are COPIES made at the time of logging,
+// so old reports still make sense after you delete a task or category.
+model Session {
+  id        Int      @id @default(autoincrement())
+  seconds   Int
+  startedAt DateTime
+  createdAt DateTime @default(now())
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  taskId    Int? // becomes null if the task is deleted
+  task      Task?  @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  taskTitle String
+
+  categoryId    Int? // becomes null if the category is deleted
+  category      Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  categoryName  String
+  categoryColor String
+
+  @@index([userId, startedAt]) // makes date-range reports fast
+}
